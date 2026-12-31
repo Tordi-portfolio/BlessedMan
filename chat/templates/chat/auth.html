@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% if signup %}Sign up{% else %}Log in{% endif %} | BlessedMan</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;font:16px Barlow,sans-serif;color:#eef4f8;background:linear-gradient(#071523,#12324a 65%,#4a3320 65%,#21160f)}
+main{width:100%;max-width:400px;background:#0d2033;border:1px solid #2a4a63;border-top:4px solid #ffb02e;border-radius:12px;padding:28px}
+h1{font:700 34px 'Barlow Condensed',sans-serif;margin:0 0 16px}
+label{display:block;margin:12px 0 4px;font-weight:600}
+input{width:100%;padding:12px;font:inherit;border-radius:8px;border:1px solid #3a5a73;background:#071523;color:#fff}
+input:focus,button:focus-visible{outline:2px solid #ffb02e}
+button{width:100%;margin-top:20px;padding:13px;border:0;border-radius:8px;background:#ffb02e;color:#14100a;font:600 16px Barlow,sans-serif;cursor:pointer}
+a{color:#6fd6c8}
+.google{margin-top:18px;text-align:center}
+#gbtn{display:flex;justify-content:center;min-height:44px}
+small,.errorlist{display:block;color:#a9bfce;font-size:13px}
+.errorlist{color:#ff9b8a;padding-left:16px}
+</style>
+</head>
+<body>
+<main>
+<h1>{% if signup %}Join BlessedMan{% else %}Welcome back{% endif %}</h1>
+<form method="post">
+{% csrf_token %}
+{{ form.non_field_errors }}
+{% for field in form %}
+{{ field.label_tag }}{{ field }}{{ field.errors }}
+{% endfor %}
+{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+<button>{% if signup %}Create account{% else %}Log in{% endif %}</button>
+</form>
+{% if GOOGLE_CLIENT_ID %}
+<div class="google"><p>or</p><div id="gbtn"></div><p class="errorlist" id="gerror" role="alert"></p></div>
+<script>
+async function onGoogle(response) {
+  const body = new FormData();
+  body.append("credential", response.credential);
+  const box = document.getElementById("gerror");
+  try {
+    const r = await fetch("{% url 'google_login' %}", {method: "POST", body,
+      headers: {"X-CSRFToken": document.querySelector("[name=csrfmiddlewaretoken]").value}});
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error);
+    location.href = "{% url 'home' %}";
+  } catch (err) { box.textContent = err.message; }
+}
+function startGoogle() {
+  const el = document.getElementById("gbtn");
+  google.accounts.id.initialize({client_id: "{{ GOOGLE_CLIENT_ID|escapejs }}", callback: onGoogle});
+  google.accounts.id.renderButton(el, {theme: "outline", size: "large", width: Math.min(el.clientWidth, 340),
+    text: "{% if signup %}signup_with{% else %}signin_with{% endif %}"});
+}
+</script>
+<script src="https://accounts.google.com/gsi/client" async onload="startGoogle()"></script>
+{% endif %}
+<p>{% if signup %}Have an account? <a href="{% url 'login' %}">Log in</a>{% else %}New here? <a href="{% url 'signup' %}">Create an account</a>{% endif %}</p>
+<p><a href="{% url 'home' %}">Back to chat</a></p>
+</main>
+</body>
+</html>

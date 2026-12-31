@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>BlessedMan | Petroleum engineering AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden}
+body{font:16px/1.5 Barlow,sans-serif;color:#eef4f8;background:#071523}
+.scene{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+.app{display:flex;flex-direction:column;height:100vh;height:100dvh}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 16px;background:#071523d9;border-bottom:1px solid #2a4a63}
+h1{font:700 28px 'Barlow Condensed',sans-serif;margin:0}
+nav{display:flex;gap:8px;align-items:center;font-size:14px}
+nav a,nav button{color:#eef4f8;background:none;border:1px solid #3a5a73;border-radius:8px;padding:6px 12px;text-decoration:none;font:inherit;cursor:pointer}
+nav .join{background:#ffb02e;border-color:#ffb02e;color:#14100a;font-weight:600}
+#log{flex:1;min-height:0;overflow-y:auto;padding:20px max(14px,calc((100% - 820px)/2))}
+.msg{max-width:88%;width:fit-content;margin:0 0 14px;padding:12px 15px;border-radius:14px 14px 14px 3px;background:#0d2033f2;border:1px solid #2a4a63;white-space:pre-wrap;overflow-wrap:anywhere}
+.me{margin-left:auto;background:#155e59;border-color:#2b8a81;border-radius:14px 14px 3px 14px}
+.msg img{display:block;max-width:100%;max-height:220px;border-radius:8px;margin-bottom:8px}
+footer{flex:none;padding:8px 12px calc(10px + env(safe-area-inset-bottom));background:#071523f2;border-top:1px solid #2a4a63}
+.wrap{max-width:820px;margin:auto}
+#status{font-size:13px;color:#a9bfce;min-height:20px;margin-bottom:4px}
+#preview{display:none;align-items:center;gap:8px;margin-bottom:6px}
+#preview img{height:56px;border-radius:8px}
+.bar{display:flex;align-items:flex-end;gap:6px;background:#0d2033;border:1px solid #3a5a73;border-radius:16px;padding:6px}
+.bar:focus-within{border-color:#ffb02e}
+textarea{flex:1;min-width:0;height:44px;resize:none;background:none;border:0;outline:0;color:#fff;font:inherit;padding:10px 6px;overflow-y:auto}
+.btn{flex:none;width:44px;height:44px;display:grid;place-items:center;border:1px solid #3a5a73;border-radius:12px;background:#12324a;color:#6fd6c8;cursor:pointer}
+.btn:hover{background:#1a4361}
+.btn:focus-visible,nav :focus-visible{outline:2px solid #ffb02e}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#go{background:#ffb02e;border-color:#ffb02e;color:#14100a}
+#mic.on{background:#d9443a;border-color:#d9443a;color:#fff}
+@media(max-width:480px){h1{font-size:23px}nav span{display:none}.btn{width:40px;height:44px}.msg{max-width:95%}}
+</style>
+</head>
+<body>
+<svg class="scene" viewBox="0 0 400 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#071523"/><stop offset="1" stop-color="#1d4760"/></linearGradient></defs>
+<rect width="400" height="600" fill="url(#sky)"/>
+<g stroke="#5c87a3" stroke-width="2" fill="none" opacity=".55">
+<path d="M255 430 285 190h20l30 240M262 370l62-45M328 370l-62-45M270 310l48-40M320 310l-48-40M277 250l38-28M313 250l-38-28M225 430h140M295 190v-18"/></g>
+<circle cx="295" cy="166" r="6" fill="#ffb02e"/>
+<path d="M0 430h400v60Q300 470 200 495T0 480Z" fill="#4a3320"/>
+<path d="M0 480q100-20 200 15t200-5v60q-100 30-200 5T0 560Z" fill="#2f2118"/>
+<path d="M0 560q100-30 200-5t200-5v50H0Z" fill="#14100d"/>
+<path d="M295 430v110q0 25-35 30H120" stroke="#ffb02e" stroke-width="3" fill="none" opacity=".6"/>
+</svg>
+<div class="app">
+<header>
+<h1>BlessedMan</h1>
+<nav>
+{% if user.is_authenticated %}
+<span>{{ user.username }}</span>
+<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Log out</button></form>
+{% else %}
+<a href="{% url 'login' %}">Log in</a><a class="join" href="{% url 'signup' %}">Sign up</a>
+{% endif %}
+</nav>
+</header>
+<main id="log" aria-live="polite">
+<div class="msg">I'm BlessedMan. Ask me about reservoirs, drilling, production, logs, PVT, EOR or what's happening on your rig.</div>
+</main>
+<footer><div class="wrap">
+<div id="status">{% if not user.is_authenticated %}{{ remaining }} of 15 free questions left today. Log in for photos and voice.{% endif %}</div>
+<div id="preview"><img alt="Selected photo"><button type="button" class="btn" id="drop" aria-label="Remove photo">✕</button></div>
+<form class="bar" id="chat">
+<input type="file" id="file" accept="image/*" hidden>
+<button type="button" class="btn" id="photo" aria-label="Upload photo" title="Upload photo" {% if not user.is_authenticated %}disabled{% endif %}><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+<button type="button" class="btn" id="mic" aria-label="Record voice" title="Record voice" {% if not user.is_authenticated %}disabled{% endif %}><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+<textarea id="text" placeholder="Ask BlessedMan" aria-label="Your question" maxlength="4000" rows="1"></textarea>
+<button class="btn" id="go" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+</form>
+</div></footer>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const log = $("log"), text = $("text"), status = $("status"), go = $("go"), mic = $("mic"), file = $("file");
+const history_ = [];
+let photo = null, recorder = null;
+const csrf = () => document.cookie.match(/csrftoken=([^;]+)/)?.[1] || "";
+
+async function post(url, body) {
+  const r = await fetch(url, {method: "POST", body, headers: {"X-CSRFToken": csrf()}});
+  const data = await r.json().catch(() => ({error: "Server error. Refresh and try again."}));
+  if (data.remaining != null) status.textContent = data.remaining + " of 15 free questions left today.";
+  if (!r.ok) throw new Error(data.error);
+  return data;
+}
+function bubble(content, mine, img) {
+  const d = document.createElement("div");
+  d.className = "msg" + (mine ? " me" : "");
+  if (img) { const i = new Image(); i.src = img; i.alt = "Uploaded photo"; d.append(i); }
+  d.append(content);
+  log.append(d);
+  log.scrollTop = log.scrollHeight;
+  return d;
+}
+function clearPhoto() { photo = null; file.value = ""; $("preview").style.display = "none"; }
+
+$("chat").onsubmit = async e => {
+  e.preventDefault();
+  const q = text.value.trim(), p = photo;
+  if ((!q && !p) || go.disabled) return;
+  const body = new FormData();
+  body.append("message", q);
+  body.append("history", JSON.stringify(history_.slice(-6)));
+  if (p) body.append("image", p.blob, "photo.jpg");
+  bubble(q, true, p?.url);
+  text.value = ""; clearPhoto(); go.disabled = true;
+  const wait = bubble("Working on it…");
+  try {
+    const data = await post("{% url 'send' %}", body);
+    wait.textContent = data.answer;
+    history_.push({role: "user", content: q || "(sent a photo)"}, {role: "assistant", content: data.answer});
+  } catch (err) { wait.textContent = err.message; text.value = q; photo = p; if (p) showPhoto(); }
+  go.disabled = false;
+};
+text.onkeydown = e => {
+  if (e.key === "Enter" && !e.shiftKey && matchMedia("(pointer:fine)").matches) { e.preventDefault(); $("chat").requestSubmit(); }
+};
+function showPhoto() { $("preview").style.display = "flex"; $("preview").querySelector("img").src = photo.url; }
+$("photo").onclick = () => file.click();
+$("drop").onclick = clearPhoto;
+file.onchange = async () => {
+  try {
+    // Shrink large phone photos before upload.
+    const bmp = await createImageBitmap(file.files[0]);
+    const s = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = bmp.width * s; c.height = bmp.height * s;
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    const url = c.toDataURL("image/jpeg", .85);
+    photo = {url, blob: await (await fetch(url)).blob()};
+    showPhoto();
+  } catch { status.textContent = "That photo could not be opened. Try a JPG or PNG."; }
+};
+mic.onclick = async () => {
+  if (recorder?.state === "recording") return recorder.stop();
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+    const chunks = [];
+    recorder = new MediaRecorder(stream);
+    recorder.ondataavailable = e => chunks.push(e.data);
+    recorder.onstop = async () => {
+      clearTimeout(timer);
+      stream.getTracks().forEach(t => t.stop());
+      mic.classList.remove("on"); mic.disabled = true;
+      status.textContent = "Turning your voice into text…";
+      const body = new FormData();
+      body.append("audio", new Blob(chunks), "voice");
+      try {
+        const data = await post("{% url 'voice' %}", body);
+        text.value = (text.value + " " + data.text).trim();
+        status.textContent = "Check the text, then press send.";
+      } catch (err) { status.textContent = err.message; }
+      mic.disabled = false;
+    };
+    recorder.start();
+    const timer = setTimeout(() => recorder.state === "recording" && recorder.stop(), 120000);
+    mic.classList.add("on");
+    status.textContent = "Recording. Tap the red button to stop.";
+  } catch { status.textContent = "Microphone blocked. Allow access, and use HTTPS or localhost."; }
+};
+</script>
+</body>
+</html>
